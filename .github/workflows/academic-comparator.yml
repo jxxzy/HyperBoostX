@@ -1,0 +1,23 @@
+name: Academic comparator retrieval
+on:
+  push:
+    branches: ['academic/source-snapshot-20261130']
+    paths: ['.github/workflows/academic-comparator.yml']
+permissions:
+  contents: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Retrieve cited benchmark methodology
+        run: |
+          mkdir -p pdfs
+          curl -fLsS --max-time 30 -o pdfs/Georges_Buytaert_Eeckhout_2007.pdf 'https://users.elis.ugent.be/~leeckhou/papers/oopsla07-stat.pdf'
+          test "$(head -c 5 pdfs/Georges_Buytaert_Eeckhout_2007.pdf)" = '%PDF-'
+          sha256sum pdfs/*.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-cited-comparator
+          path: pdfs/
+          retention-days: 3
