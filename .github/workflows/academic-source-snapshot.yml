@@ -1,0 +1,28 @@
+name: Academic source snapshot
+on:
+  push:
+    branches: ['academic/source-snapshot-20261130']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d255f56044d3c1e961305b72dd6b3f5082cfaaf3
+          persist-credentials: false
+      - name: Create exact source archive
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d255f56044d3c1e961305b72dd6b3f5082cfaaf3"
+          mkdir -p academic-out
+          git archive --format=zip --prefix=HyperBoostX-d255f56/ HEAD > academic-out/HyperBoostX_Source_d255f56.zip
+          (cd academic-out && sha256sum HyperBoostX_Source_d255f56.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-source-d255f56
+          path: academic-out/
+          if-no-files-found: error
+          retention-days: 3
