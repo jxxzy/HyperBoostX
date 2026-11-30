@@ -1,0 +1,52 @@
+name: Academic open access references
+on:
+  push:
+    branches: ['academic/source-snapshot-20261130']
+    paths: ['.github/workflows/academic-open-access.yml']
+permissions:
+  contents: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Retrieve publicly available PDFs
+        shell: bash
+        run: |
+          mkdir -p pdfs
+          python - <<'PY'
+          import concurrent.futures, subprocess, pathlib, hashlib
+          refs = {
+            "JUTI_Hasselbring_2021": ["https://oceanrep.geomar.de/52908/1/EASE2021arXiv.pdf"],
+            "JUTI_Dorn_2023": ["https://link.springer.com/content/pdf/10.1007/s10664-022-10250-2.pdf"],
+            "JUTI_Kaltenecker_2023": ["https://jahrbib.sulb.uni-saarland.de/bitstream/20.500.11880/37775/1/s10664-023-10338-3.pdf","https://link.springer.com/content/pdf/10.1007/s10664-023-10338-3.pdf"],
+            "JUTI_Rua_Saraiva_2024": ["https://repositorio.inesctec.pt/bitstreams/41640bb4-db3a-4fcb-ad04-0da4bcbff82d/download","https://link.springer.com/content/pdf/10.1007/s10664-023-10391-y.pdf"],
+            "JUTI_Han_2023": ["https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/spe.3185"],
+            "SLR_Pereira_2021": ["https://arxiv.org/pdf/1906.03018"],
+            "SLR_Fernandez_Blanco_2022": ["https://bergel.eu/MyPapers/Fern22a-ACMSurvey.pdf"],
+            "SLR_Shirke_2024": ["https://doi.org/10.1016/j.eswa.2024.123570"],
+            "SLR_Wysocki_2025": ["https://www.mdpi.com/2079-9292/14/7/1331/pdf","https://mdpi-res.com/d_attachment/electronics/electronics-14-01331/article_deploy/electronics-14-01331-v2.pdf"],
+            "SLR_Laksana_Siregar_2025": ["https://melekit-if.uwks.ac.id/index.php/melekit/article/download/404"],
+            "SLR_Gong_Chen_2024": ["https://pure-oai.bham.ac.uk/ws/portalfiles/portal/256260071/GongJ2024Deep.pdf"]
+          }
+          def get(item):
+            name,urls=item
+            path=pathlib.Path("pdfs")/(name+".pdf")
+            for url in urls:
+              try:
+                p=subprocess.run(["curl","-fLsS","--max-time","35","--retry","1","-A","Academic research reference retrieval","-o",str(path),url],capture_output=True,timeout=80)
+                if p.returncode==0 and path.exists() and path.read_bytes()[:5]==b'%PDF-':
+                  return name+"\tOK\t"+str(path.stat().st_size)+"\t"+hashlib.sha256(path.read_bytes()).hexdigest()+"\t"+url
+              except Exception: pass
+              path.unlink(missing_ok=True)
+            return name+"\tUNAVAILABLE"
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            results=list(pool.map(get,refs.items()))
+          pathlib.Path("pdfs/retrieval.tsv").write_text("\n".join(results)+"\n")
+          print("\n".join(results))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academic-open-access-pdfs
+          path: pdfs/
+          retention-days: 3
