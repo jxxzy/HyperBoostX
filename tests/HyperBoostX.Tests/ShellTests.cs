@@ -412,9 +412,10 @@ public sealed class ShellTests
     {
         var diagnostics=new Diagnostics();
         var privacy=await diagnostics.ScanAsync("Privacy",default);
-        Assert.Equal(5,privacy.Facts.Count);
+        Assert.Equal(11,privacy.Facts.Count);
         Assert.Contains(privacy.Facts,f=>f.Name=="Diagnostic data policy");
         Assert.Contains(privacy.Facts,f=>f.Name=="Camera app access policy");
+        Assert.Contains(privacy.Facts,f=>f.Name=="Privacy audit scope");
         Assert.Empty(privacy.Findings);
         var drivers=await diagnostics.ScanAsync("Drivers",default);
         AssertWmiProviderObserved(drivers,"Win32_PnPSignedDriver");
