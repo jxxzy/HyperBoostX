@@ -16,6 +16,12 @@ public static class PrivacyDiagnostics
         new("Camera app access policy",AppPrivacyPath,"LetAppsAccessCamera",false),
         new("Microphone app access policy",AppPrivacyPath,"LetAppsAccessMicrophone",false),
         new("Location app access policy",AppPrivacyPath,"LetAppsAccessLocation",false),
+        new("Account information app access policy",AppPrivacyPath,"LetAppsAccessAccountInfo",false),
+        new("Contacts app access policy",AppPrivacyPath,"LetAppsAccessContacts",false),
+        new("Calendar app access policy",AppPrivacyPath,"LetAppsAccessCalendar",false),
+        new("Email app access policy",AppPrivacyPath,"LetAppsAccessEmail",false),
+        new("Notifications app access policy",AppPrivacyPath,"LetAppsAccessNotifications",false),
+        new("Radio control app access policy",AppPrivacyPath,"LetAppsAccessRadios",false),
         new("Diagnostic data policy",DataCollectionPath,"AllowTelemetry",true)];
 
     public static IReadOnlyList<Fact> Inspect(CancellationToken token,Func<string,string,PolicyRead>? provider=null)
@@ -26,6 +32,7 @@ public static class PrivacyDiagnostics
         {
             token.ThrowIfCancellationRequested();
             var read=provider(definition.Path,definition.Name);
+            token.ThrowIfCancellationRequested();
             var source=$@"HKLM\{definition.Path}\{definition.Name} (DWORD policy)";
             if(!read.Readable){facts.Add(new(definition.Label,"Unavailable",source,"Unavailable","Unavailable"));continue;}
             if(!read.Exists){facts.Add(new(definition.Label,"Not configured in this policy location",source,"Direct","Available"));continue;}
